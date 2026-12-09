@@ -381,7 +381,7 @@
     return [t, S.level, S.difficulty, f, S.interval].join(" ") + (S.showTranslation ? "" : " notr");
   }
   let widgetCode = "";
-  fetch("inkwell-widget.js").then((r) => r.text()).then((t) => { widgetCode = t; }).catch(() => {});
+  fetch("inkwell-loader.js").then((r) => r.text()).then((t) => { widgetCode = t; }).catch(() => {});
   function copy(text, msg, el) {
     if (!text) { toast("Секунду, загружаю…"); return; }
     const fallback = () => {
@@ -417,7 +417,7 @@
       <ol>
         <li>Установите <b>Scriptable</b> из App Store.</li>
         <li>Нажмите <b>«Скопировать код виджета»</b> ниже.</li>
-        <li>Откройте Scriptable → <b>«+»</b> вверху → вставьте код. Нажмите на название «Untitled Script» вверху и переименуйте в <b>Inkwell</b> → «Готово».</li>
+        <li>Откройте Scriptable → <b>«+»</b> вверху → вставьте код (6 строк — сам виджет он скачает с сайта). Нажмите на название «Untitled Script» вверху и переименуйте в <b>Inkwell</b> → нажмите ▶, затем «Готово».</li>
         <li>Зажмите экран блокировки → «Настроить» → «Экран блокировки» → поле под часами → <b>Scriptable</b> → прямоугольный виджет.</li>
         <li>Нажмите на появившийся виджет: <b>Script</b> — Inkwell, в поле <b>Parameter</b> вставьте параметр (кнопка ниже).</li>
       </ol>

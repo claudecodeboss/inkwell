@@ -1,6 +1,6 @@
 // Сначала сеть (чтобы обновления приходили сразу), без сети — из кэша.
-const CACHE = "inkwell-v4";
-const FILES = ["./", "index.html", "widget.html", "core.js", "data.js", "inkwell-widget.js", "manifest.webmanifest",
+const CACHE = "inkwell-v5";
+const FILES = ["./", "index.html", "widget.html", "core.js", "data.js", "inkwell-widget.js", "inkwell-loader.js", "manifest.webmanifest",
   "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
