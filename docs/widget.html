@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Inkwell · виджет</title>
 <style>
-  :root { --ink: #fff; --muted: rgba(255,255,255,.72); --accent: #fff; --bg: transparent; }
+  /* lock — тёмная плашка со светлым текстом: читается на экране блокировки при любых настройках Widget Web.
+     clear — прозрачный фон (если в Widget Web включён прозрачный фон). paper / dark — для рабочего стола. */
+  :root { --ink: #fff; --muted: rgba(255,255,255,.75); --accent: #fff; --bg: #141210; }
+  body.clear { --bg: transparent; }
   body.paper { --ink: #1E1A15; --muted: #7A7064; --accent: #B4472A; --bg: #FBF8F1; }
   body.dark  { --ink: #EEE7DA; --muted: #9C9284; --accent: #E07B57; --bg: #1F1C17; }
   html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
@@ -26,16 +29,17 @@
   .gloss { font-size: min(22vh, 9vw); font-weight: 600; color: var(--accent); line-height: 1.2; }
   .gloss.mono { font-family: ui-monospace, Menlo, monospace; font-size: min(18vh, 7.5vw); }
   .ex { font-family: ui-serif, "New York", Georgia, serif; font-style: italic; font-size: min(18vh, 7.5vw); color: var(--muted); line-height: 1.25; }
-  body.lock .gloss { color: var(--ink); }
+  body.lock .gloss, body.clear .gloss { color: var(--ink); }
 </style>
 </head>
 <body>
   <div class="top"><div class="head line" id="h">Inkwell</div><div class="lvl" id="l"></div></div>
   <div class="gloss line" id="g"></div>
   <div class="ex line" id="e"></div>
+<script src="data.js"></script>
 <script src="core.js"></script>
 <script>
-(async function () {
+(function () {
   const q = new URLSearchParams(location.search);
   const D = Inkwell.DEFAULTS;
   const s = {
@@ -50,7 +54,7 @@
   };
   document.body.className = q.get("s") || "lock";
 
-  await Inkwell.load();
+  Inkwell.loadSync();
   const now = new Date();
   const c = Inkwell.cardAt(now, s, null);
   if (!c) return;

@@ -37,10 +37,23 @@
 
   let DATA = null;
 
-  async function load(base) {
+  // Данные лежат в data.js (обычный <script>), поэтому всё готово сразу при загрузке страницы —
+  // это важно для виджета: Widget Web делает снимок страницы, не дожидаясь сетевых запросов.
+  function loadSync() {
     if (DATA) return DATA;
-    const get = (n) => fetch((base || "") + "data/" + n + ".json").then((r) => r.json());
+    const R = global.INKWELL_RAW;
+    return build(R.vocabulary, R.grammar, R.verbs);
+  }
+
+  async function load() {
+    if (DATA) return DATA;
+    if (global.INKWELL_RAW) return loadSync();
+    const get = (n) => fetch("data/" + n + ".json").then((r) => r.json());
     const [v, g, i] = await Promise.all([get("vocabulary"), get("grammar"), get("irregular_verbs")]);
+    return build(v, g, i);
+  }
+
+  function build(v, g, i) {
     DATA = {
       vocabulary: v.map((x) => ({
         id: x.id, kind: "vocabulary", level: x.level, headline: x.en, gloss: x.ru,
@@ -119,5 +132,5 @@
     return cardAtStep(slot(date, s.interval) + (s.offset || 0), s, learned);
   }
 
-  global.Inkwell = { LEVELS, DEFAULTS, LABELS, load, pool, cardAt, cardAtStep, slot, slotStart, levelsAround };
+  global.Inkwell = { LEVELS, DEFAULTS, LABELS, load, loadSync, pool, cardAt, cardAtStep, slot, slotStart, levelsAround };
 })(window);

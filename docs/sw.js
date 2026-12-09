@@ -1,6 +1,6 @@
 // Офлайн-режим: отдаём из кэша, параллельно обновляем с сервера.
-const CACHE = "inkwell-v1";
-const FILES = ["./", "index.html", "widget.html", "core.js", "manifest.webmanifest",
+const CACHE = "inkwell-v2";
+const FILES = ["./", "index.html", "widget.html", "core.js", "data.js", "manifest.webmanifest",
   "data/vocabulary.json", "data/grammar.json", "data/irregular_verbs.json",
   "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png"];
 
