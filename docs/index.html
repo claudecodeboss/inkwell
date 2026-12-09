@@ -375,6 +375,26 @@
     return base + "widget.html?" + p.toString();
   }
 
+  function widgetParam() {
+    const t = { vocabulary: "words", grammar: "rules", verbs: "verbs", mix: "mix" }[S.track];
+    const f = { both: "both", words: "wordsonly", phrases: "phrases" }[S.format];
+    return [t, S.level, S.difficulty, f, S.interval].join(" ") + (S.showTranslation ? "" : " notr");
+  }
+  let widgetCode = "";
+  fetch("inkwell-widget.js").then((r) => r.text()).then((t) => { widgetCode = t; }).catch(() => {});
+  function copy(text, msg, el) {
+    if (!text) { toast("Секунду, загружаю…"); return; }
+    const fallback = () => {
+      const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta);
+      ta.select(); ta.setSelectionRange(0, text.length);
+      let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+      ta.remove(); toast(ok ? msg : "Не удалось скопировать");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast(msg), fallback);
+    else fallback();
+  }
+
   function renderSettings() {
     const opt = (key, val, [t, s]) => `<button class="opt ${S[key] === val ? "on" : ""}" data-key="${key}" data-val="${val}">
       <span class="radio"></span><span><b>${t}</b><span>${s}</span></span></button>`;
@@ -391,22 +411,23 @@
     $("s-reset").disabled = !learned.size;
     $("s-reset").style.opacity = learned.size ? 1 : .4;
 
-    const url = widgetURL();
+    const param = widgetParam();
     $("widget-box").innerHTML = `
-      <div>Ссылка для виджета с вашими текущими настройками:</div>
-      <div class="link" id="w-url">${esc(url)}</div>
-      <div class="row" style="margin-top:0"><button class="btn fill" id="w-copy">Скопировать ссылку</button></div>
+      <div>Виджет работает через бесплатное приложение <b>Scriptable</b> — оно рисует настоящий текст, поэтому на экране блокировки всё чётко.</div>
       <ol>
-        <li>Установите из App Store бесплатное приложение <b>Widget Web</b>.</li>
-        <li>Откройте его и создайте новый виджет — вставьте эту ссылку.</li>
-        <li>Зажмите экран блокировки → «Настроить» → «Экран блокировки» → поле под часами → <b>Widget Web</b> → прямоугольный виджет.</li>
-        <li>Нажмите на добавленный виджет и выберите в нём созданную страницу.</li>
+        <li>Установите <b>Scriptable</b> из App Store.</li>
+        <li>Нажмите <b>«Скопировать код виджета»</b> ниже.</li>
+        <li>Откройте Scriptable → <b>«+»</b> вверху → вставьте код. Нажмите на название «Untitled Script» вверху и переименуйте в <b>Inkwell</b> → «Готово».</li>
+        <li>Зажмите экран блокировки → «Настроить» → «Экран блокировки» → поле под часами → <b>Scriptable</b> → прямоугольный виджет.</li>
+        <li>Нажмите на появившийся виджет: <b>Script</b> — Inkwell, в поле <b>Parameter</b> вставьте параметр (кнопка ниже).</li>
       </ol>
-      <div class="sub" style="margin-top:8px">Поменяли настройки здесь — скопируйте ссылку заново и обновите её в Widget Web.</div>`;
-    $("w-copy").onclick = async () => {
-      try { await navigator.clipboard.writeText(url); toast("Ссылка скопирована"); }
-      catch (e) { const r = document.createRange(); r.selectNodeContents($("w-url")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Выделено — нажмите «Скопировать»"); }
-    };
+      <div class="row"><button class="btn fill" id="w-code">Скопировать код виджета</button></div>
+      <div style="margin-top:14px">Параметр с вашими настройками:</div>
+      <div class="link" id="w-param">${esc(param)}</div>
+      <div class="row" style="margin-top:0"><button class="btn" id="w-copy">Скопировать параметр</button></div>
+      <div class="sub" style="margin-top:8px">Поменяли настройки здесь — скопируйте параметр заново и вставьте в виджет. Код копировать повторно не нужно.</div>`;
+    $("w-code").onclick = () => copy(widgetCode, "Код скопирован", $("w-code"));
+    $("w-copy").onclick = () => copy(param, "Параметр скопирован", $("w-param"));
     $("about").textContent = `${DATA.vocabulary.length} слов и фраз · ${DATA.grammar.length} правил · ${DATA.verb.length} глаголов`;
   }
   $("v-settings").addEventListener("click", (e) => {
