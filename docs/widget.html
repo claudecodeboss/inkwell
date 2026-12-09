@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inkwell · виджет</title>
+<style>
+  :root { --ink: #fff; --muted: rgba(255,255,255,.72); --accent: #fff; --bg: transparent; }
+  body.paper { --ink: #1E1A15; --muted: #7A7064; --accent: #B4472A; --bg: #FBF8F1; }
+  body.dark  { --ink: #EEE7DA; --muted: #9C9284; --accent: #E07B57; --bg: #1F1C17; }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+  body {
+    color: var(--ink);
+    font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 4vh 5vw; box-sizing: border-box;
+  }
+  .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top { display: flex; align-items: baseline; gap: 3vw; }
+  .head {
+    flex: 1; font-family: ui-serif, "New York", Georgia, serif; font-weight: 700;
+    font-size: min(30vh, 13vw); line-height: 1.1;
+  }
+  .lvl { font: 700 min(12vh, 5vw) ui-monospace, Menlo, monospace; color: var(--muted); letter-spacing: .08em; }
+  .gloss { font-size: min(22vh, 9vw); font-weight: 600; color: var(--accent); line-height: 1.2; }
+  .gloss.mono { font-family: ui-monospace, Menlo, monospace; font-size: min(18vh, 7.5vw); }
+  .ex { font-family: ui-serif, "New York", Georgia, serif; font-style: italic; font-size: min(18vh, 7.5vw); color: var(--muted); line-height: 1.25; }
+  body.lock .gloss { color: var(--ink); }
+</style>
+</head>
+<body>
+  <div class="top"><div class="head line" id="h">Inkwell</div><div class="lvl" id="l"></div></div>
+  <div class="gloss line" id="g"></div>
+  <div class="ex line" id="e"></div>
+<script src="core.js"></script>
+<script>
+(async function () {
+  const q = new URLSearchParams(location.search);
+  const D = Inkwell.DEFAULTS;
+  const s = {
+    track: q.get("t") || D.track,
+    level: (q.get("l") || D.level).toUpperCase(),
+    difficulty: q.get("d") || D.difficulty,
+    format: q.get("f") || D.format,
+    interval: parseInt(q.get("i") || D.interval, 10) || D.interval,
+    showTranslation: q.get("r") !== "0",
+    hideLearned: false,
+    offset: 0,
+  };
+  document.body.className = q.get("s") || "lock";
+
+  await Inkwell.load();
+  const now = new Date();
+  const c = Inkwell.cardAt(now, s, null);
+  if (!c) return;
+
+  const $ = (id) => document.getElementById(id);
+  $("h").textContent = c.headline;
+  $("l").textContent = c.level;
+  const g = $("g"), e = $("e");
+  if (c.kind === "vocabulary") {
+    g.textContent = s.showTranslation ? c.gloss : "перевод — в приложении";
+    e.textContent = c.example;
+  } else if (c.kind === "grammar") {
+    g.textContent = c.gloss; g.classList.add("mono");
+    e.textContent = c.example;
+  } else {
+    g.textContent = c.gloss;
+    e.textContent = s.showTranslation ? c.note : c.example;
+    e.style.fontStyle = s.showTranslation ? "normal" : "italic";
+  }
+
+  // Подгоняем размер шрифта, чтобы длинные строки влезали целиком.
+  for (const el of document.querySelectorAll(".line")) {
+    let size = parseFloat(getComputedStyle(el).fontSize), min = size * 0.55;
+    while (el.scrollWidth > el.clientWidth && size > min) { size -= 0.5; el.style.fontSize = size + "px"; }
+  }
+
+  // Если страница остаётся открытой — обновиться к следующей карточке.
+  const next = Inkwell.slotStart(Inkwell.slot(now, s.interval) + 1, s.interval);
+  setTimeout(() => location.reload(), Math.max(5000, next - now + 1000));
+})();
+</script>
+</body>
+</html>

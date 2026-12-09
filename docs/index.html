@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Inkwell">
+<meta name="theme-color" content="#F3EEE3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15130F" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Inkwell</title>
+<style>
+  :root {
+    --paper: #F3EEE3; --card: #FBF8F1; --ink: #1E1A15; --muted: #7A7064;
+    --hair: #E0D8C8; --accent: #B4472A; --hi: #F1E2C6;
+    --a2: #55744C; --b1: #A97A1F; --b2: #2F5876;
+    --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --sans: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #15130F; --card: #1F1C17; --ink: #EEE7DA; --muted: #9C9284;
+      --hair: #302B24; --accent: #E07B57; --hi: #3A2F1F;
+      --a2: #8DB283; --b1: #D9AE5A; --b2: #7FA8C9;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); }
+  body { font: 16px/1.4 var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  input { font: inherit; color: inherit; }
+
+  main { padding: calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 96px); max-width: 560px; margin: 0 auto; }
+  .view { display: none; }
+  .view.on { display: block; }
+
+  .caps { font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  h1 { font: 600 40px/1.05 var(--serif); margin: 4px 0 0; }
+  h2 { font: 600 22px var(--serif); margin: 0; }
+  .sub { color: var(--muted); font-size: 14px; }
+  .block { margin-top: 30px; }
+  .block > .caps, .block > h2 { display: block; margin-bottom: 12px; }
+
+  /* Header */
+  .hdr { display: flex; align-items: flex-end; justify-content: space-between; }
+  .prog { text-align: right; }
+  .prog b { font: 600 15px var(--mono); display: block; }
+  .bar { height: 2px; background: var(--hair); margin: 10px 0 8px; }
+  .bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+
+  /* Card */
+  .card { position: relative; background: var(--card); border: 1px solid var(--hair); border-radius: 14px; padding: 22px; }
+  .card .meta { display: flex; gap: 8px; align-items: baseline; }
+  .card .meta .sp { flex: 1; }
+  .lv { font: 600 11px var(--mono); padding: 2px 7px; border: 1px solid currentColor; border-radius: 99px; }
+  .lv.A2 { color: var(--a2); } .lv.B1 { color: var(--b1); } .lv.B2 { color: var(--b2); }
+  .k-vocabulary { color: var(--accent) !important; } .k-grammar { color: var(--b2) !important; } .k-verb { color: var(--a2) !important; }
+  .card .head { font: 600 38px/1.1 var(--serif); margin: 14px 0 10px; word-break: break-word; }
+  .card.grammar .head { font-size: 30px; }
+  .card .gloss { font-size: 20px; font-weight: 500; color: var(--accent); }
+  .card .gloss.hidden { color: var(--muted); letter-spacing: .3em; }
+  .formula { display: inline-block; font: 600 16px var(--mono); background: var(--hi); padding: 7px 10px; border-radius: 6px; }
+  .card .note { color: var(--muted); font-size: 15px; margin-top: 8px; }
+  .forms { display: flex; background: var(--hi); border-radius: 8px; padding: 10px 0; }
+  .forms div { flex: 1; text-align: center; }
+  .forms div + div { border-left: 1px solid var(--hair); }
+  .forms b { display: block; font: 600 17px var(--serif); margin-top: 3px; }
+  .verb-ru { font-size: 17px; font-weight: 500; color: var(--accent); margin-top: 12px; }
+  .rule { display: flex; align-items: center; gap: 8px; color: var(--hair); margin: 18px 0 14px; font-size: 6px; }
+  .rule::before, .rule::after { content: ""; flex: 1; height: 1px; background: var(--hair); }
+  .ex { font: italic 19px/1.35 var(--serif); }
+  .exru { color: var(--muted); font-size: 15px; margin-top: 4px; }
+  .hint { display: flex; gap: 8px; color: var(--muted); font-size: 14px; margin-top: 14px; }
+  .hint::before { content: "✎"; color: var(--accent); }
+  .stamp { position: absolute; top: -10px; right: 18px; font: 600 10px var(--mono); letter-spacing: .1em; color: var(--a2);
+    border: 1px solid var(--a2); border-radius: 3px; padding: 3px 8px; background: var(--card); transform: rotate(-6deg); }
+  .fade { animation: fade .28s ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+
+  /* Buttons */
+  .row { display: flex; gap: 10px; margin-top: 12px; }
+  .btn { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--hair); font-weight: 600; font-size: 15px; text-align: center; }
+  .btn.fill { background: var(--ink); color: var(--card); border-color: var(--ink); }
+  .btn.sq { flex: 0 0 58px; }
+  .btn:active { opacity: .6; }
+
+  /* Lists */
+  .list > * + * { border-top: 1px solid var(--hair); }
+  .item { display: flex; align-items: center; gap: 14px; padding: 12px 0; width: 100%; text-align: left; }
+  .item .t { font: 500 13px var(--mono); color: var(--muted); width: 48px; flex: none; }
+  .item .m { flex: 1; min-width: 0; }
+  .item .m b { display: block; font: 600 17px var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .m span { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .m span.f { font-family: var(--mono); color: var(--accent); }
+  .item .r { display: flex; align-items: center; gap: 6px; flex: none; }
+  .item .ok { color: var(--a2); font-weight: 700; font-size: 12px; }
+  .vrow { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; align-items: baseline; }
+  .vrow b, .vrow i { font: 600 17px var(--serif); font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vrow i { font-weight: 400; }
+
+  /* Controls */
+  .seg { display: flex; background: var(--card); border: 1px solid var(--hair); border-radius: 10px; padding: 3px; }
+  .seg button { flex: 1; padding: 8px 4px; border-radius: 7px; font-size: 14px; font-weight: 500; color: var(--muted); }
+  .seg button.on { background: var(--ink); color: var(--card); }
+  .chips { display: flex; gap: 8px; overflow-x: auto; margin: 12px -20px 0; padding: 0 20px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; padding: 7px 14px; border: 1px solid var(--hair); border-radius: 99px; font-size: 14px; font-weight: 500; }
+  .chip.on { background: var(--ink); color: var(--card); border-color: var(--ink); }
+  .search { width: 100%; margin-top: 12px; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--hair); background: var(--card); outline: none; }
+  .count { margin: 18px 0 2px; }
+
+  .group { background: var(--card); border: 1px solid var(--hair); border-radius: 12px; }
+  .opt { display: flex; gap: 14px; padding: 12px; width: 100%; text-align: left; }
+  .opt + .opt { border-top: 1px solid var(--hair); }
+  .radio { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--hair); flex: none; margin-top: 2px; position: relative; }
+  .opt.on .radio { border-color: var(--accent); }
+  .opt.on .radio::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--accent); }
+  .opt b { display: block; font-weight: 400; }
+  .opt.on b { font-weight: 600; }
+  .opt span { font-size: 13px; color: var(--muted); }
+  .levels { display: flex; gap: 10px; }
+  .lvl { flex: 1; text-align: left; padding: 14px; min-height: 92px; border-radius: 12px; border: 1px solid var(--hair); background: var(--card); }
+  .lvl b { display: block; font: 600 28px var(--serif); }
+  .lvl span { font-size: 12px; color: var(--muted); }
+  .lvl.on { color: var(--card); border-color: transparent; }
+  .lvl.on span { color: inherit; opacity: .85; }
+  .toggle { display: flex; align-items: center; gap: 12px; padding: 14px; width: 100%; text-align: left; }
+  .toggle .m { flex: 1; }
+  .toggle .m span { font-size: 13px; color: var(--muted); display: block; }
+  .sw { width: 51px; height: 31px; border-radius: 99px; background: var(--hair); position: relative; flex: none; transition: background .2s; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .2s; }
+  .toggle.on .sw { background: var(--accent); }
+  .toggle.on .sw::after { transform: translateX(20px); }
+  .note-box { border: 1px dashed var(--hair); border-radius: 12px; padding: 16px; }
+  .note-box ol { margin: 8px 0 0; padding-left: 20px; }
+  .note-box li { margin: 4px 0; }
+  .link { font: 12px var(--mono); word-break: break-all; background: var(--card); border: 1px solid var(--hair); border-radius: 8px; padding: 10px; margin: 10px 0; user-select: all; -webkit-user-select: all; }
+
+  /* Tab bar */
+  nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: color-mix(in srgb, var(--paper) 88%, transparent);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--hair);
+    padding: 8px 0 calc(env(safe-area-inset-bottom) + 6px); z-index: 5; }
+  nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); }
+  nav button svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+  nav button.on { color: var(--accent); }
+
+  /* Sheet */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; z-index: 10; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 88vh; overflow-y: auto; background: var(--paper);
+    border-radius: 18px 18px 0 0; padding: 10px 20px calc(env(safe-area-inset-bottom) + 24px); transform: translateY(100%);
+    transition: transform .28s ease; z-index: 11; max-width: 560px; margin: 0 auto; }
+  .sheet.open { transform: none; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--hair); margin: 0 auto 12px; }
+  .sheet-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .sheet-top button { font-weight: 600; color: var(--accent); }
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 84px); transform: translateX(-50%); background: var(--ink); color: var(--card);
+    padding: 9px 16px; border-radius: 99px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
+  .toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<main>
+  <!-- СЕГОДНЯ -->
+  <section class="view on" id="v-today">
+    <div class="caps" id="date"></div>
+    <div class="hdr">
+      <h1>Inkwell</h1>
+      <div class="prog"><b id="prog"></b><span class="caps" style="font-size:9px">выучено</span></div>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="sub" id="summary"></div>
+
+    <div class="block">
+      <span class="caps">Карточка сейчас</span>
+      <div id="current"></div>
+      <div class="row">
+        <button class="btn sq" id="prev" aria-label="Предыдущая">↩</button>
+        <button class="btn" id="mid"></button>
+        <button class="btn fill" id="next">Дальше →</button>
+      </div>
+    </div>
+
+    <div class="block" id="tip"></div>
+
+    <div class="block">
+      <span class="caps">Дальше по расписанию</span>
+      <div class="list" id="upcoming"></div>
+    </div>
+  </section>
+
+  <!-- БИБЛИОТЕКА -->
+  <section class="view" id="v-library">
+    <h1 style="font-size:34px">Библиотека</h1>
+    <div class="block" style="margin-top:18px">
+      <div class="seg" id="lib-kind"></div>
+      <div class="chips" id="lib-level"></div>
+      <input class="search" id="lib-q" type="search" placeholder="Поиск по-английски или по-русски" autocomplete="off">
+      <div class="caps count" id="lib-count"></div>
+      <div class="list" id="lib-list"></div>
+    </div>
+  </section>
+
+  <!-- НАСТРОЙКИ -->
+  <section class="view" id="v-settings">
+    <h1 style="font-size:34px">Настройки</h1>
+    <div class="block"><h2>Что учим</h2><div class="group" id="s-track"></div></div>
+    <div class="block"><h2>Уровень</h2><div class="levels" id="s-level"></div></div>
+    <div class="block"><h2>Сложность</h2><div class="sub" style="margin:-8px 0 12px">Насколько широко брать материал вокруг уровня</div><div class="group" id="s-diff"></div></div>
+    <div class="block" id="s-format-block"><h2>Словарь</h2><div class="seg" id="s-format"></div></div>
+    <div class="block">
+      <h2>Карточка меняется</h2>
+      <div class="seg" id="s-int"></div>
+      <div class="group" style="margin-top:12px"><button class="toggle" id="s-tr"><div class="m">Показывать перевод<span>Выключите, чтобы проверять себя</span></div><div class="sw"></div></button></div>
+    </div>
+    <div class="block">
+      <h2>Выученное</h2>
+      <div class="group"><button class="toggle" id="s-hide"><div class="m">Не показывать выученное<span>Карточки с отметкой «Знаю» уходят из ротации</span></div><div class="sw"></div></button></div>
+      <div class="row"><button class="btn" id="s-reset"></button></div>
+    </div>
+    <div class="block">
+      <h2>Виджет на экран блокировки</h2>
+      <div class="note-box" id="widget-box"></div>
+    </div>
+    <div class="block sub" id="about"></div>
+  </section>
+</main>
+
+<nav>
+  <button data-tab="today" class="on"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="13" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v12"/></svg>Сегодня</button>
+  <button data-tab="library"><svg viewBox="0 0 24 24"><path d="M5 4v16M9 4v16M13 5l4 15M18 4.5l2.5 15"/></svg>Библиотека</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Настройки</button>
+</nav>
+
+<div class="sheet-bg" id="sheet-bg"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script src="core.js"></script>
+<script>
+(async function () {
+  const I = Inkwell, L = I.LABELS;
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ---------- Состояние ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("inkwell." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem("inkwell." + k, JSON.stringify(v)); } catch (e) {} },
+  };
+  let S = Object.assign({}, I.DEFAULTS, store.get("settings", {}));
+  let learned = new Set(store.get("learned", []));
+  let reveal = false;
+  const save = () => { store.set("settings", S); store.set("learned", [...learned]); };
+
+  const DATA = await I.load();
+
+  // ---------- Общие куски ----------
+  const kindsOfTrack = () => ({ vocabulary: ["vocabulary"], grammar: ["grammar"], verbs: ["verb"], mix: ["vocabulary", "grammar", "verb"] }[S.track]);
+  function progress() {
+    const all = Object.assign({}, S, { hideLearned: false });
+    const ids = kindsOfTrack().flatMap((k) => I.pool(k, all, null)).map((c) => c.id);
+    return [ids.filter((id) => learned.has(id)).length, ids.length];
+  }
+  const fmtTime = (d) => d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+
+  function cardHTML(c, showTr, anim) {
+    const tr = showTr;
+    let body = "";
+    if (c.kind === "vocabulary") {
+      body = `<div class="gloss ${tr ? "" : "hidden"}">${tr ? esc(c.gloss) : "• • •"}</div>`;
+    } else if (c.kind === "grammar") {
+      body = `<div class="formula">${esc(c.gloss)}</div><div class="note">${esc(c.note)}</div>`;
+    } else {
+      body = `<div class="forms"><div><span class="caps" style="font-size:9px">V1</span><b>${esc(c.headline)}</b></div>
+        <div><span class="caps" style="font-size:9px">V2</span><b>${esc(c.past)}</b></div>
+        <div><span class="caps" style="font-size:9px">V3</span><b>${esc(c.participle)}</b></div></div>
+        <div class="verb-ru">${esc(c.note)}</div>`;
+    }
+    return `<div class="card ${c.kind} ${anim ? "fade" : ""}">
+      ${learned.has(c.id) ? '<div class="stamp">ВЫУЧЕНО</div>' : ""}
+      <div class="meta"><span class="caps k-${c.kind}">${L.kind[c.kind]}</span><span class="caps">·</span>
+        <span class="caps">${esc(c.kind === "verb" ? "irregular" : c.tag)}</span><span class="sp"></span><span class="lv ${c.level}">${c.level}</span></div>
+      <div class="head">${esc(c.headline)}</div>
+      ${body}
+      <div class="rule">◆</div>
+      <div class="ex">${esc(c.example)}</div>
+      ${tr ? `<div class="exru">${esc(c.exampleRu)}</div>` : ""}
+      ${c.hint ? `<div class="hint">${esc(c.hint)}</div>` : ""}
+    </div>`;
+  }
+
+  function toast(t) {
+    const el = $("toast"); el.textContent = t; el.classList.add("on");
+    clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 1600);
+  }
+
+  // ---------- Сегодня ----------
+  function renderToday(anim) {
+    const now = new Date();
+    $("date").textContent = now.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
+    const [l, t] = progress();
+    $("prog").textContent = `${l} / ${t}`;
+    $("bar").style.width = t ? (100 * l / t) + "%" : "0";
+    $("summary").textContent = `${L.track[S.track][0]} · ${S.level} · ${L.difficulty[S.difficulty][0].toLowerCase()}`;
+
+    const c = I.cardAt(now, S, learned);
+    if (!c) { $("current").innerHTML = '<div class="sub">Нет карточек под эти настройки.</div>'; return; }
+    const showTr = S.showTranslation || reveal;
+    $("current").innerHTML = cardHTML(c, showTr, anim);
+    $("current").onclick = () => openSheet(c);
+    const mid = $("mid");
+    if (!showTr && c.kind === "vocabulary") { mid.textContent = "Перевод"; mid.onclick = () => { reveal = true; renderToday(false); }; }
+    else { mid.textContent = learned.has(c.id) ? "Вернуть" : "Знаю"; mid.onclick = () => { toggleLearned(c); reveal = false; renderToday(true); }; }
+
+    const sl = I.slot(now, S.interval);
+    $("upcoming").innerHTML = [1, 2, 3, 4].map((i) => {
+      const u = I.cardAtStep(sl + i + S.offset, S, learned);
+      if (!u) return "";
+      const sub = u.kind === "vocabulary" && !S.showTranslation ? "слово" : u.gloss;
+      return `<button class="item" data-id="${u.id}"><span class="t">${fmtTime(I.slotStart(sl + i, S.interval))}</span>
+        <span class="m"><b>${esc(u.headline)}</b><span>${esc(sub)}</span></span>
+        <span class="r"><span class="caps k-${u.kind}" style="font-size:9px">${L.kind[u.kind]}</span></span></button>`;
+    }).join("");
+
+    $("tip").innerHTML = store.get("tipHidden", false) ? "" : `<div class="note-box">
+      <div style="display:flex;justify-content:space-between"><span class="caps" style="color:var(--accent)">Слово на экране блокировки</span>
+      <button id="tip-x" class="sub">✕</button></div>
+      <div style="margin-top:8px">Карточка меняется каждые ${S.interval} мин. Чтобы видеть её, не открывая приложение, добавьте виджет — инструкция в «Настройках».</div></div>`;
+    const x = $("tip-x"); if (x) x.onclick = () => { store.set("tipHidden", true); renderToday(false); };
+  }
+  $("upcoming").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) openSheet(DATA.byId[b.dataset.id]); });
+  $("next").onclick = () => { S.offset++; reveal = false; save(); renderToday(true); };
+  $("prev").onclick = () => { S.offset--; reveal = false; save(); renderToday(true); };
+
+  function toggleLearned(c) { learned.has(c.id) ? learned.delete(c.id) : learned.add(c.id); save(); }
+
+  // ---------- Библиотека ----------
+  let lib = { kind: "vocabulary", level: null, learned: false, q: "" };
+  function renderLibrary() {
+    $("lib-kind").innerHTML = ["vocabulary", "grammar", "verb"].map((k) =>
+      `<button data-k="${k}" class="${lib.kind === k ? "on" : ""}">${L.kindPlural[k]}</button>`).join("");
+    $("lib-level").innerHTML = [`<button class="chip ${!lib.level ? "on" : ""}" data-l="">Все уровни</button>`]
+      .concat(I.LEVELS.map((l) => `<button class="chip ${lib.level === l ? "on" : ""}" data-l="${l}">${l}</button>`))
+      .concat(`<button class="chip ${lib.learned ? "on" : ""}" data-learned="1">Выученные</button>`).join("");
+    const q = lib.q.trim().toLowerCase();
+    const items = DATA[lib.kind].filter((c) => (!lib.level || c.level === lib.level) && (!lib.learned || learned.has(c.id)) &&
+      (!q || (c.headline + " " + c.gloss + " " + c.note).toLowerCase().includes(q)));
+    const n = items.length, m10 = n % 10, m100 = n % 100;
+    $("lib-count").textContent = n + " " + (m10 === 1 && m100 !== 11 ? "карточка" : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? "карточки" : "карточек");
+    $("lib-list").innerHTML = items.map((c) => {
+      const right = `<span class="r">${learned.has(c.id) ? '<span class="ok">✓</span>' : ""}<span class="lv ${c.level}">${c.level}</span></span>`;
+      if (c.kind === "verb") return `<button class="item vrow" data-id="${c.id}"><b>${esc(c.headline)}</b><i>${esc(c.past)}</i><i>${esc(c.participle)}</i>${right}</button>`;
+      return `<button class="item" data-id="${c.id}"><span class="m"><b>${esc(c.headline)}</b>
+        <span class="${c.kind === "grammar" ? "f" : ""}">${esc(c.gloss)}</span></span>${right}</button>`;
+    }).join("");
+  }
+  $("lib-kind").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (b) { lib.kind = b.dataset.k; renderLibrary(); } });
+  $("lib-level").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.learned) lib.learned = !lib.learned; else lib.level = b.dataset.l || null;
+    renderLibrary();
+  });
+  $("lib-q").addEventListener("input", (e) => { lib.q = e.target.value; renderLibrary(); });
+  $("lib-list").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) openSheet(DATA.byId[b.dataset.id]); });
+
+  // ---------- Настройки ----------
+  function widgetURL() {
+    const base = location.href.replace(/[^/]*([?#].*)?$/, "");
+    const p = new URLSearchParams({ t: S.track, l: S.level, d: S.difficulty, f: S.format, i: S.interval, r: S.showTranslation ? 1 : 0, s: "lock" });
+    return base + "widget.html?" + p.toString();
+  }
+
+  function renderSettings() {
+    const opt = (key, val, [t, s]) => `<button class="opt ${S[key] === val ? "on" : ""}" data-key="${key}" data-val="${val}">
+      <span class="radio"></span><span><b>${t}</b><span>${s}</span></span></button>`;
+    $("s-track").innerHTML = Object.keys(L.track).map((k) => opt("track", k, L.track[k])).join("");
+    $("s-diff").innerHTML = Object.keys(L.difficulty).map((k) => opt("difficulty", k, L.difficulty[k])).join("");
+    $("s-level").innerHTML = I.LEVELS.map((l) => `<button class="lvl ${S.level === l ? "on" : ""}" data-key="level" data-val="${l}"
+      style="${S.level === l ? `background:var(--${l.toLowerCase()})` : `color:var(--${l.toLowerCase()})`}"><b>${l}</b><span>${L.level[l]}</span></button>`).join("");
+    $("s-format-block").style.display = S.track === "vocabulary" || S.track === "mix" ? "" : "none";
+    $("s-format").innerHTML = Object.keys(L.format).map((k) => `<button class="${S.format === k ? "on" : ""}" data-key="format" data-val="${k}">${L.format[k]}</button>`).join("");
+    $("s-int").innerHTML = [15, 30, 60, 120, 240].map((m) => `<button class="${S.interval === m ? "on" : ""}" data-key="interval" data-val="${m}">${m < 60 ? m + " мин" : m / 60 + " ч"}</button>`).join("");
+    $("s-tr").classList.toggle("on", S.showTranslation);
+    $("s-hide").classList.toggle("on", S.hideLearned);
+    $("s-reset").textContent = `Сбросить выученное (${learned.size})`;
+    $("s-reset").disabled = !learned.size;
+    $("s-reset").style.opacity = learned.size ? 1 : .4;
+
+    const url = widgetURL();
+    $("widget-box").innerHTML = `
+      <div>Ссылка для виджета с вашими текущими настройками:</div>
+      <div class="link" id="w-url">${esc(url)}</div>
+      <div class="row" style="margin-top:0"><button class="btn fill" id="w-copy">Скопировать ссылку</button></div>
+      <ol>
+        <li>Установите из App Store бесплатное приложение <b>Widget Web</b>.</li>
+        <li>Откройте его и создайте новый виджет — вставьте эту ссылку.</li>
+        <li>Зажмите экран блокировки → «Настроить» → «Экран блокировки» → поле под часами → <b>Widget Web</b> → прямоугольный виджет.</li>
+        <li>Нажмите на добавленный виджет и выберите в нём созданную страницу.</li>
+      </ol>
+      <div class="sub" style="margin-top:8px">Поменяли настройки здесь — скопируйте ссылку заново и обновите её в Widget Web.</div>`;
+    $("w-copy").onclick = async () => {
+      try { await navigator.clipboard.writeText(url); toast("Ссылка скопирована"); }
+      catch (e) { const r = document.createRange(); r.selectNodeContents($("w-url")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Выделено — нажмите «Скопировать»"); }
+    };
+    $("about").textContent = `${DATA.vocabulary.length} слов и фраз · ${DATA.grammar.length} правил · ${DATA.verb.length} глаголов`;
+  }
+  $("v-settings").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-key]"); if (!b) return;
+    const k = b.dataset.key; S[k] = k === "interval" ? parseInt(b.dataset.val, 10) : b.dataset.val;
+    save(); renderSettings();
+  });
+  $("s-tr").onclick = () => { S.showTranslation = !S.showTranslation; save(); renderSettings(); };
+  $("s-hide").onclick = () => { S.hideLearned = !S.hideLearned; save(); renderSettings(); };
+  $("s-reset").onclick = () => { if (learned.size && confirm("Все карточки снова будут новыми. Сбросить?")) { learned.clear(); save(); renderSettings(); } };
+
+  // ---------- Карточка в шторке ----------
+  function openSheet(c) {
+    const sh = $("sheet");
+    const render = () => {
+      sh.innerHTML = `<div class="grab"></div><div class="sheet-top"><span class="caps">${L.kind[c.kind]}</span><button id="sh-x">Готово</button></div>
+        ${cardHTML(c, true, false)}
+        <div class="row"><button class="btn ${learned.has(c.id) ? "" : "fill"}" id="sh-l">${learned.has(c.id) ? "Убрать из выученных" : "Отметить как выученное"}</button></div>`;
+      $("sh-x").onclick = closeSheet;
+      $("sh-l").onclick = () => { toggleLearned(c); render(); };
+    };
+    render();
+    $("sheet-bg").style.display = "block";
+    requestAnimationFrame(() => sh.classList.add("open"));
+  }
+  function closeSheet() {
+    $("sheet").classList.remove("open");
+    $("sheet-bg").style.display = "none";
+    refresh();
+  }
+  $("sheet-bg").onclick = closeSheet;
+
+  // ---------- Навигация ----------
+  let tab = "today";
+  function refresh() { if (tab === "today") renderToday(false); if (tab === "library") renderLibrary(); if (tab === "settings") renderSettings(); }
+  document.querySelector("nav").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tab]"); if (!b) return;
+    tab = b.dataset.tab;
+    document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === "v-" + tab));
+    window.scrollTo(0, 0); refresh();
+  });
+
+  renderToday(false);
+  setInterval(() => { if (tab === "today") renderToday(false); }, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
